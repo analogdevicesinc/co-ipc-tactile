@@ -1,0 +1,69 @@
+# yamllint disable rule:truthy
+---
+name: CI
+
+on:
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # Fetch full history for diff-cover
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Cache pip dependencies
+        uses: actions/cache@v3
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-${{ hashFiles('requirements-ci.txt') }}
+          restore-keys: |
+            ${{ runner.os }}-pip-
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-ci.txt
+
+      - name: Cache pre-commit
+        uses: actions/cache@v3
+        with:
+          path: ~/.cache/pre-commit
+          key: >-
+            ${{ runner.os }}-pre-commit-${{
+            hashFiles('.pre-commit-config.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-pre-commit-
+
+      - name: Install package in development mode
+        run: |
+          pip install -e .
+
+      - name: Verify installation
+        run: |
+          python -c "import adi_sensors; print('Installed successfully')"
+
+      - name: Run pre-commit on all files
+        run: pre-commit run --all-files
+
+      - name: Run unit tests with coverage
+        run: |
+          pytest tests/ --cov=src --cov-report=xml --cov-report=term-missing
+
+      - name: Check coverage on changed files
+        run: |
+          if git merge-base --is-ancestor origin/main HEAD; then
+            diff-cover coverage.xml --compare-branch=origin/main --fail-under=80
+          else
+            echo "Skip diff-cover: first commit or no main branch to compare"
+          fi

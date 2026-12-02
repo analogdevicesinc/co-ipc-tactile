@@ -1,0 +1,3 @@
+# uv only (--override): isaacsim-kernel 6.2.0.0 pins urllib3==2.7.0, while
+# isaaclab 3.0.0 needs urllib3>=2.8.0; without this the resolution fails
+urllib3>=2.8.0

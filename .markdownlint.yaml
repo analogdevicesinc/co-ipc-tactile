@@ -1,0 +1,21 @@
+---
+# Allow multiple H1 headings (company template requirement)
+MD025: false
+
+# Allow inline HTML for demo GIF table in README
+MD033: false
+
+# Images in HTML table have visible captions instead of alt text
+MD045: false
+
+# README starts with the centred logo instead of a heading
+MD041: false
+
+# Line length settings
+MD013:
+  line_length: 100  # Max line length for regular text (same as pylintrc)
+  heading_line_length: 100
+  code_block_line_length: 100
+  tables: false
+  headers: true
+  strict: false  # Allow slight overrun for URLs/etc

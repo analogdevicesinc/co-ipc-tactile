@@ -1,0 +1,37 @@
+/* Inline code (`tt`) rendered by Markdown backticks. Keep it a distinct monospace
+   tone, but at the surrounding text size so short names like `co-ipc-tactile`
+   don't look shrunken / silly. */
+
+/* In headings: match the heading font size, drop the code box; keep monospace. */
+h1 code, h1 .literal,
+h2 code, h2 .literal,
+h3 code, h3 .literal,
+h4 code, h4 .literal {
+    font-size: inherit;
+    font-weight: inherit;
+    background: transparent;
+    border: none;
+    padding: 0;
+    color: inherit;
+}
+
+/* Tiny logo at the top right of every page. */
+.body {
+    background: url("logo/coipctactile_logo_tiny.png") no-repeat right top / 56px auto;
+}
+
+/* Keep long page titles clear of the logo. */
+.body h1 {
+    padding-right: 70px;
+    overflow-wrap: anywhere;
+}
+
+/* The front page shows the full logo instead. */
+.body:has(> #co-ipc-tactile-documentation) {
+    background: none;
+}
+
+/* Hide the logo that the Markdown sources carry for GitHub. */
+.body img[alt="CO-IPC-Tactile logo"] {
+    display: none;
+}

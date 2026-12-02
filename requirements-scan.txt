@@ -1,0 +1,11 @@
+# runtime deps scanned for license policy
+# Dev/test/lint tooling intentionally excluded
+# Isaac Sim, Isaac Lab, LibUIPC and PyTorch are installed by the user
+# and declared to the OSPO instead
+
+numpy>=2
+scipy>=1.11.0
+pillow>=12.3.0
+pyyaml
+trimesh>=4.6.8
+wildmeshing==0.4.1
