@@ -41,7 +41,7 @@ Installed by the user with `pip`, not redistributed.
 
 | Package | License | Used for |
 | --- | --- | --- |
-| [wildmeshing](https://github.com/wildmeshing/wildmeshing-python) | MPL-2.0; bundles TetWild/TriWild/libigl MPL-2.0, geogram/pybind11/CLI11 BSD, TBB Apache-2.0, LM6/gzstream LGPL, others MIT/zlib | tetrahedralizing surface meshes |
+| [Wildmeshing Toolkit](https://github.com/wildmeshing/wildmeshing-toolkit) | MIT. [Build dependencies have their own licenses](https://wildmeshing.github.io/wildmeshing-toolkit/about/license/). | tetrahedralizing surface meshes |
 | [trimesh](https://github.com/mikedh/trimesh) | MIT | mesh I/O and processing |
 | [PyTorch](https://github.com/pytorch/pytorch), torchvision | BSD-3-Clause | tensors (Isaac Lab) |
 | [torchmetrics](https://github.com/Lightning-AI/torchmetrics) | Apache-2.0 | metrics |

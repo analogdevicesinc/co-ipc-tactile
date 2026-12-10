@@ -18,10 +18,13 @@ Unit tests for ``IPCObject``.
 """
 
 # pylint: disable=too-few-public-methods
+from importlib import import_module
+from importlib.metadata import PackageNotFoundError, version
 import sys
 from unittest.mock import Mock, patch, MagicMock
 import pytest
 import numpy as np
+import trimesh
 
 from adi_sensors.tactile.surrogate_physics.ipc.ipcobject import (  # type: ignore
     IPCObject,
@@ -66,7 +69,6 @@ class TestWildmeshingResolution:
         assert res.stop_quality == 10
         assert res.max_its == 80
         assert res.correct_surface_orientation is True
-        assert res.manifold_surface is True
         assert res.use_input_for_wm is True
 
     def test_custom(self):
@@ -75,6 +77,66 @@ class TestWildmeshingResolution:
         res = IPCObject.WildmeshingResolution(edge_length=0.05, stop_quality=5)
         assert res.resolution == 0.05
         assert res.stop_quality == 5
+
+
+class TestTetWildVolume:
+    """Test cavity winding and volume generation with Wildmeshing 2.0."""
+
+    # pylint: disable=protected-access
+
+    @pytest.fixture
+    def hollow_shell(self):
+        """Unit cube with a concentric cavity of side length one half."""
+        outer = trimesh.creation.box()
+        inner = trimesh.creation.box(extents=[0.5, 0.5, 0.5])
+        inner.invert()
+        return trimesh.util.concatenate((outer, inner))
+
+    @pytest.mark.parametrize("use_input", [True, False])
+    def test_preserves_cavity_winding(self, hollow_shell, use_input):
+        """The mesher must receive the inward winding of the cavity shell."""
+        module = IPCObject.__module__
+        mesher = Mock()
+        surface = Mock(wraps=trimesh.Trimesh)
+        with patch(module + ".wm", mesher), patch(module + ".Trimesh", surface):
+            mesher.tetwild.return_value = ({"mesh": {"cells": {}}}, {})
+            with pytest.raises(ValueError, match="no interior tetrahedra"):
+                IPCObject._mesh_volume(
+                    hollow_shell.vertices,
+                    hollow_shell.faces,
+                    IPCObject.WildmeshingResolution(use_input_for_wm=use_input),
+                )
+
+        options, meshes = mesher.tetwild.call_args.args
+        faces = meshes["surface"]["cells"]["triangle"]["connectivity"]
+        np.testing.assert_array_equal(faces, hollow_shell.faces)
+        assert options["filter"] == ("input" if use_input else "tracked")
+        assert surface.called == use_input
+
+    @pytest.mark.parametrize("use_input", [True, False])
+    def test_tetrahedralizes_hollow_shell(self, hollow_shell, use_input):
+        """An installed 2.0 wheel must retain the hollow region in the volume."""
+        try:
+            version("wildmeshing")
+        except PackageNotFoundError:
+            pytest.skip("Wildmeshing 2.0 is unavailable")
+        with patch.dict(sys.modules):
+            sys.modules.pop("wildmeshing", None)
+            mesher = import_module("wildmeshing")
+
+        resolution = IPCObject.WildmeshingResolution(
+            edge_length=0.3, max_its=10, use_input_for_wm=use_input
+        )
+        with patch(IPCObject.__module__ + ".wm", mesher):
+            vertices, cells = IPCObject._mesh_volume(
+                hollow_shell.vertices, hollow_shell.faces, resolution
+            )
+
+        tetrahedra = vertices[cells]
+        signed_volumes = np.linalg.det(tetrahedra[:, 1:] - tetrahedra[:, :1]) / 6
+        assert np.all(signed_volumes > 0)
+        assert signed_volumes.sum() == pytest.approx(0.875, abs=0.01)
+        assert not np.any(np.max(np.abs(tetrahedra.mean(axis=1)), axis=1) < 0.24)
 
 
 class TestIPCObjectInit:
@@ -185,7 +247,6 @@ class TestIPCObjectInit:
             stop_quality=10,
             max_its=100,
             correct_surface_orientation=True,
-            manifold_surface=False,
             use_input_for_wm=True,
         )
         assert wild_res.stop_quality == 10

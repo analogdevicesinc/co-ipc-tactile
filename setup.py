@@ -45,6 +45,6 @@ setup(
         "pillow>=12.3.0",
         "pyyaml",
         "trimesh>=4.6.8",  # Isaac Lab v3.0.0 floor
-        "wildmeshing==0.4.1",  # wm.Tetrahedralizer, removed in 2.0
+        "wildmeshing==2.0.0",
     ],
 )
