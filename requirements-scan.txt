@@ -8,4 +8,4 @@ scipy>=1.11.0
 pillow>=12.3.0
 pyyaml
 trimesh>=4.6.8
-wildmeshing==0.4.1
+wildmeshing==2.0.0

@@ -29,6 +29,7 @@ from uipc.geometry import (  # type: ignore
 import wildmeshing as wm  # type: ignore
 from pxr import Gf  # type: ignore
 import numpy as np
+from trimesh import Trimesh
 from adi_sensors.tactile.surrogate_physics.interfaces import (
     SurrogateMesh,
     SurrogateObject,
@@ -340,7 +341,6 @@ class IPCObject(
             self.resolution.stop_quality,
             self.resolution.max_its,
             self.resolution.correct_surface_orientation,
-            self.resolution.manifold_surface,
             self.resolution.use_input_for_wm,
         )
         if cache_key in IPCObject._tet_cache:
@@ -366,26 +366,15 @@ class IPCObject(
             omni.log.error(err_str)
             raise NotImplementedError(err_str)
 
-        tetra = wm.Tetrahedralizer(
-            stop_quality=self.resolution.stop_quality,
-            edge_length_r=self.resolution.resolution,
-            max_its=self.resolution.max_its,
-        )
-        tetra.set_mesh(self.usd_mesh.mesh, triangles)
         omni.log.info(
             f"{self.__log_str_id}starting wildmeshing for "
             f"{self.usd_mesh.prim.GetPath()} tetrahedralization..."
         )
-        tetra.tetrahedralize()
+        tetra_vert, tetra_indx = self._mesh_volume(pts, triangles, self.resolution)
         omni.log.info(
             f"{self.__log_str_id}completed wildmeshing for "
             f"{self.usd_mesh.prim.GetPath()} tetrahedralization"
         )
-        tetra_vert, tetra_indx, _ = tetra.get_tet_mesh(
-            correct_surface_orientation=self.resolution.correct_surface_orientation,
-            manifold_surface=self.resolution.manifold_surface,
-            use_input_for_wn=self.resolution.use_input_for_wm,
-        )  # extract volumetric ipc mesh
         omni.log.info(
             f"{self.__log_str_id}wildmeshing generated {len(tetra_vert)} vertices, "
             f"{len(tetra_indx)} tetrahedra"
@@ -400,6 +389,39 @@ class IPCObject(
             tetra_indx.copy(),
         )
         return tetra_vert, tetra_indx
+
+    @staticmethod
+    def _mesh_volume(vertices, triangles, resolution):
+        """Tetrahedralize a surface using the in-memory TetWild API."""
+        # TetWild repairs winding itself when filtering on the tracked surface.
+        if resolution.correct_surface_orientation and resolution.use_input_for_wm:
+            surface = Trimesh(vertices=vertices, faces=triangles.copy(), process=False)
+            # Inward-wound cavity shells must stay inward relative to outer shells.
+            surface.fix_normals(multibody=False)
+            triangles = surface.faces
+
+        options = {
+            "input": ["surface"],
+            "length_rel": resolution.resolution,
+            "stop_energy": resolution.stop_quality,
+            "max_iterations": resolution.max_its,
+            "filter": "input" if resolution.use_input_for_wm else "tracked",
+            "write_vtu": False,
+        }
+        outputs, _ = wm.tetwild(  # pylint: disable=no-member
+            options,
+            {
+                "surface": {
+                    "V": vertices,
+                    "cells": {"triangle": {"connectivity": triangles}},
+                }
+            },
+        )
+        mesh = outputs["mesh"]
+        tetrahedra = mesh["cells"].get("tetrahedron")
+        if tetrahedra is None or tetrahedra["connectivity"].size == 0:
+            raise ValueError("TetWild produced no interior tetrahedra")
+        return mesh["V"], tetrahedra["connectivity"]
 
     @call_once
     def __create_volumetric_mesh(self):

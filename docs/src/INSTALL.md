@@ -11,6 +11,12 @@ CO-IPC-Tactile depends on Isaac Sim / Isaac Lab and the external
 Tested with **Isaac Sim 6.2.0**, **Isaac Lab v3.0.0** (Python 3.12), and **LibUIPC**
 `v0.0.29`.
 
+The editable install uses Wildmeshing 2.0. With `use_input_for_wm=True`,
+the simulator uses input-surface winding numbers and applies winding
+correction when `correct_surface_orientation=True`. With
+`use_input_for_wm=False`, TetWild computes winding numbers on its tracked
+surface and repairs inconsistent winding on closed components internally.
+
 1. **Set up Isaac Sim and Isaac Lab.** Pick one of the two.
 
    *New environment (uv-based).* Create a venv and install Isaac Sim, Isaac Lab
@@ -57,6 +63,21 @@ Tested with **Isaac Sim 6.2.0**, **Isaac Lab v3.0.0** (Python 3.12), and **LibUI
    pip install -e .
    python -c "import adi_sensors.tactile; print('adi_sensors ok')"
    ```
+
+## Windows with PowerShell
+
+Use a Windows Python 3.12 environment. PyPI publishes a LibUIPC 0.0.29 wheel for
+Windows x86-64.
+
+```powershell
+uv venv --python 3.12 .venv
+uv pip install --python .\.venv\Scripts\python.exe -r requirements.txt `
+    --override requirements-overrides.txt --index-strategy unsafe-best-match
+uv pip install --python .\.venv\Scripts\python.exe pyuipc==0.0.29 -e .
+.\.venv\Scripts\python.exe demo/runner.py --tactile
+```
+
+On first launch, Isaac Sim prompts for the NVIDIA Omniverse license agreement.
 
 ## Compiling LibUIPC
 

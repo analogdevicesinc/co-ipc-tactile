@@ -56,8 +56,6 @@ class WildmeshingResolution(AlgorithmResolution):
         Maximum number of iterations for the algorithm (default is ``80``).
     correct_surface_orientation : bool, optional
         Whether to correct surface orientation (default is ``True``).
-    manifold_surface : bool, optional
-        Whether to enforce manifold surface (default is ``True``).
     use_input_for_wm : bool, optional
         Whether to use input mesh for ``wildmeshing`` (default is ``True``).
     """
@@ -65,7 +63,6 @@ class WildmeshingResolution(AlgorithmResolution):
     stop_quality: int
     max_its: int
     correct_surface_orientation: bool
-    manifold_surface: bool
     use_input_for_wm: bool
 
     def __init__(
@@ -74,14 +71,12 @@ class WildmeshingResolution(AlgorithmResolution):
         stop_quality=10,
         max_its=80,
         correct_surface_orientation=True,
-        manifold_surface=True,
         use_input_for_wm=True,
     ):
         super().__init__(edge_length)
         self.stop_quality = stop_quality
         self.max_its = max_its
         self.correct_surface_orientation = correct_surface_orientation
-        self.manifold_surface = manifold_surface
         self.use_input_for_wm = use_input_for_wm
 
 
