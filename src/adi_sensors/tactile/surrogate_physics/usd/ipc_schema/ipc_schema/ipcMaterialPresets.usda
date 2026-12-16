@@ -1,0 +1,110 @@
+#usda 1.0
+(
+    doc = """
+Copyright (c) 2026 Analog Devices, Inc. All Rights Reserved.
+SPDX-License-Identifier: Apache-2.0
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    https://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+    """
+)
+
+class "_class_IPCPresetProfiles" (
+    variants = {
+        string ipcMaterial = "base"
+    }
+    prepend variantSets = ["ipcPresets"]
+)
+{
+    variantSet "ipcPresets" = {
+        "base" {
+            token ipc:preset = "base"
+        }
+        "pvc" {
+            token ipc:preset = "pvc"
+            token ipc:constitutive_model = "NeoHookean"
+            double ipc:mass_density = 1.33e3
+            double ipc:neo_hookean:youngs_modulus = 2e6
+            double ipc:neo_hookean:poisson_ratio = 0.45
+            double ipc:neo_hookean:strength_rate = 1e3
+
+        }
+        "tactile_sensor_pad" {
+            token ipc:preset = "tactile_sensor_pad"
+            token ipc:constitutive_model = "NeoHookean"
+            double ipc:mass_density = 1e3
+            double ipc:neo_hookean:youngs_modulus = 1e5
+            double ipc:neo_hookean:poisson_ratio = 0.45
+            double ipc:neo_hookean:strength_rate = 5e3
+            bool ipc:tactile:enabled = true
+        }
+        "tactile_sensor_default" {
+            token ipc:preset = "tactile_sensor_default"
+            uniform asset ipc:meshFile = @../../../../../../../demo/assets/tactile_sensor_flat.msh@
+            token ipc:constitutive_model = "NeoHookean"
+            double ipc:mass_density = 1e3
+            double ipc:neo_hookean:youngs_modulus = 1e5
+            double ipc:neo_hookean:poisson_ratio = 0.45
+            double ipc:neo_hookean:strength_rate = 5e3
+            bool ipc:tactile:enabled = true
+            float2 ipc:tactile:size = (0.015, 0.034)
+            int2 ipc:tactile:position_axes = (0, 1)
+        }
+        "tactile_carpet" {
+            token ipc:preset = "tactile_carpet"
+            token ipc:constitutive_model = "Fabric"
+            double ipc:mass_density = 2e2
+            double ipc:fabric:youngs_modulus = 1e4
+            double ipc:fabric:poisson_ratio = 0.45
+            double ipc:fabric:thickness = 5e-3
+            double ipc:fabric:bending_stiffness = 10.0
+        }
+        "finger_link" {
+            token ipc:preset = "finger_link"
+            token ipc:constitutive_model = "RigidBody"
+            double ipc:mass_density = 1e3
+            double ipc:rigid_body:kappa = 1e8
+        }
+        "wood" {
+            token ipc:preset = "wood"
+            token ipc:constitutive_model = "RigidBody"
+            double ipc:mass_density = 600
+            double ipc:rigid_body:kappa = 1e8
+        }
+        "soft_rubber" {
+            token ipc:preset = "soft_rubber"
+            token ipc:constitutive_model = "NeoHookean"
+            double ipc:mass_density = 1.1e3
+            double ipc:neo_hookean:poisson_ratio = 0.49
+            double ipc:neo_hookean:youngs_modulus = 1e4
+            double ipc:neo_hookean:strength_rate = 100.0
+        }
+        "soft_bunny" {
+            token ipc:preset = "soft_bunny"
+            token ipc:constitutive_model = "NeoHookean"
+            double ipc:mass_density = 1e3
+            double ipc:neo_hookean:poisson_ratio = 0.3
+            double ipc:neo_hookean:youngs_modulus = 1e5
+            double ipc:neo_hookean:strength_rate = 100.0
+        }
+        "pvc_cable_hookeanspring_kirchhoff" {
+            token ipc:preset = "pvc_cable_hookeanspring_kirchhoff"
+            token ipc:constitutive_model = "Cable"
+            bool ipc:is_cable = true
+            double ipc:mass_density = 1.33e3
+            double ipc:cable:kappa = 600e6
+            double ipc:cable:thickness = 5e-3
+            double ipc:cable:bending_stiffness = 02e7
+            double ipc:cable:strength_rate = 1e3
+        }
+    }
+}

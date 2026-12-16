@@ -1,0 +1,138 @@
+#usda 1.0
+(
+    doc = """
+Copyright (c) 2026 Analog Devices, Inc. All Rights Reserved.
+SPDX-License-Identifier: Apache-2.0
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    https://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+
+Codeless schema for IPC
+    """
+)
+
+class "IPCObjectAPI" (
+    doc = "Marks a mesh prim as a simulated IPC object and defines the material/physical properties used to construct its IPC solver representation."
+)
+{
+    uniform asset ipc:meshFile (
+        doc = "Path to the volumetric/surface mesh file (e.g. .msh) used to build this object's IPC simulation representation."
+    )
+
+    token ipc:preset = "" (
+        doc = "Name of the material preset applied to this object, if any. Set automatically when a preset is chosen from the 'Add > IPC > Presets' menu."
+    )
+
+    token ipc:constitutive_model = "RigidBody" (
+        allowedTokens = ["NeoHookean", "RigidBody", "Fabric", "Cable"]
+        doc = "Constitutive model used to simulate this object: NeoHookean (deformable solid), RigidBody, Fabric (thin shell), or Cable."
+    )
+
+    bool ipc:is_cable = false (
+        doc = "Marks this object as a 1D cable/rod for the IPC solver."
+    )
+
+    double ipc:mass_density = 0.0 (
+        doc = "Mass density of the object, in kg/m^3."
+    )
+
+    double ipc:neo_hookean:poisson_ratio = 0.0 (
+        doc = "Poisson's ratio used by the NeoHookean constitutive model."
+    )
+    double ipc:neo_hookean:youngs_modulus = 0.0 (
+        doc = "Young's modulus (stiffness), in Pa, used by the NeoHookean constitutive model."
+    )
+    double ipc:neo_hookean:strength_rate = 0.0 (
+        doc = "Strength/damping rate used by the NeoHookean constitutive model."
+    )
+
+    double ipc:fabric:youngs_modulus = 0.0 (
+        doc = "Young's modulus (stiffness), in Pa, used by the Fabric constitutive model."
+    )
+    double ipc:fabric:poisson_ratio = 0.0 (
+        doc = "Poisson's ratio used by the Fabric constitutive model."
+    )
+    double ipc:fabric:thickness = 0.0 (
+        doc = "Shell thickness, in meters, used by the Fabric constitutive model."
+    )
+    double ipc:fabric:bending_stiffness = 0.0 (
+        doc = "Bending stiffness used by the Fabric constitutive model."
+    )
+
+    double ipc:rigid_body:kappa = 0.0 (
+        doc = "Contact stiffness (kappa) used when this object is simulated as a rigid body."
+    )
+
+    double ipc:cable:kappa = 0.0 (
+        doc = "Contact stiffness (kappa) used by the Cable constitutive model."
+    )
+    double ipc:cable:thickness = 0.0 (
+        doc = "Cross-sectional thickness, in meters, used by the Cable constitutive model."
+    )
+    double ipc:cable:bending_stiffness = 0.0 (
+        doc = "Bending stiffness used by the Cable constitutive model."
+    )
+    double ipc:cable:strength_rate = 0.0 (
+        doc = "Strength/damping rate used by the Cable constitutive model."
+    )
+
+    bool ipc:tactile:enabled = false (
+        doc = "Treat this object as an IPCTactile sensor and show its contact forces in a TactileViz window."
+    )
+    float2 ipc:tactile:size = (0.025, 0.05) (
+        doc = "Tactile sensing area (width, height), in meters, passed to TactileViz as mesh_width/mesh_height."
+    )
+    int2 ipc:tactile:position_axes = (0, 2) (
+        doc = "Sensor-local (column, row) axes used by TactileViz to flatten contacts onto its grid."
+    )
+}
+class "IPCConstraintAPI" (
+    customData = {
+        token apiSchemaType = "multipleApply"
+        string propertyNamespacePrefix = "ipc:constraint"
+    }
+    doc = "Multi-apply schema defining a constraint between this prim and another prim or articulation link within the IPC world."
+)
+{
+    token ipc:constraint:__INSTANCE_NAME__:type = "None" (
+        allowedTokens = ["None", "ARTICULATION_IPC", "PRIM_IPC_STATIC", "IPC_IPC", "PRIM_IPC_DYNAMIC", "IPC_FIXEDJOINT"]
+        doc = "Type of constraint this instance represents."
+    )
+
+    rel ipc:constraint:__INSTANCE_NAME__:targets (
+        doc = "Prim(s) this constraint targets. Not used for the ARTICULATION_IPC type; use 'articulationLinkPath' instead."
+    )
+
+    string ipc:constraint:__INSTANCE_NAME__:articulationLinkPath = "" (
+        doc = "ARTICULATION_IPC only: path to the articulation link this constraint attaches to, given as a plain string (not a relationship) since articulation links usually live outside this prim's referenced asset and USD drops relationship targets that escape the scope of a reference/payload arc. May contain '{ENV_REGEX_NS}'."
+    )
+
+    double3 ipc:constraint:__INSTANCE_NAME__:offset = (0, 0, 0) (
+        doc = "ARTICULATION_IPC only: offset, in meters and in the link frame, from the articulation link to the IPC object's centroid."
+    )
+}
+class "IPCCollisionFilterAPI" (
+    doc = "Excludes the targeted prims from collision detection against this prim within the IPC world."
+)
+{
+    rel ipc:filter:targets (
+        doc = "Prims to exclude from collision detection against this prim."
+    )
+}
+class "IPCVertexStitchAPI" (
+    doc = "Marks a prim as a vertex-stitch constraint pinning or elastically stitching two IPC objects together."
+)
+{
+    double ipc:stitch:kappa = 0.0 (
+        doc = "Stitch stiffness. <= 0.0 is a releasable soft pin (A follows B); > 0.0 bakes a permanent elastic stitch."
+    )
+}

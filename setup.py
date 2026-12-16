@@ -37,7 +37,8 @@ setup(
     long_description_content_type="text/markdown",
     package_dir={"": "src"},  # <-- tell setuptools that code lives in src/
     packages=find_namespace_packages(where="src", include=["adi_sensors*"]),
-    package_data={"": ["*.yaml"]},  # ship data files (e.g. default_constitutions.yaml)
+    # ship data files (e.g. default_constitutions.yaml, the ipc_schema Kit extension)
+    package_data={"": ["*.yaml", "*.toml", "*.json", "*.usda"]},
     # runtime; Isaac Sim / Isaac Lab / PyTorch: requirements.txt, LibUIPC: compiled
     install_requires=[
         "numpy>=2",
