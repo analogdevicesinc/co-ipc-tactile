@@ -531,7 +531,7 @@ class IPCWorld(SurrogateWorld):  # pylint: disable=too-many-instance-attributes
               ``target_link_name``, ``offset=None``
             - ``PRIM_IPC_STATIC``: ``ipc_object``, ``usd_prim=None``
             - ``IPC_IPC``: ``ipc_object_a``, ``ipc_object_b``, ``vertex_pairs``,
-              ``kappa=None``
+              ``kappa=None``, ``b_local_points=None``
             - ``IPC_FIXEDJOINT``: ``ipc_object_a``, ``ipc_object_b``,
               ``strength_ratio=100.0`` (both must be affine bodies)
             - ``PRIM_IPC_DYNAMIC``: ``ipc_object``, ``vertex_indices``, ``usd_prims``
@@ -718,8 +718,9 @@ class IPCWorld(SurrogateWorld):  # pylint: disable=too-many-instance-attributes
         ipc_object_b: IPCObject,
         vertex_pairs: list,
         kappa: float = None,
+        b_local_points: np.ndarray = None,
     ):
-        # pylint: disable=too-many-locals
+        # pylint: disable=too-many-locals, too-many-arguments, too-many-positional-arguments
         """IPC <---> IPC binding.
 
         If:
@@ -742,6 +743,11 @@ class IPCWorld(SurrogateWorld):  # pylint: disable=too-many-instance-attributes
         kappa : float, optional
             ``SoftVertexStitch`` stiffness. Omit (``None``) to get a releasable
             ``SoftPositionConstraint`` pin instead.
+        b_local_points : np.ndarray, optional
+            Points ``(N, 3)`` in object B's local (rest) frame, one per pair. If given
+            (releasable pin only, B an affine body), each object A vertex follows its
+            point on B instead of the vertex ``idx_b``, so A can be pinned where B has
+            no vertex. Ignored with ``kappa``.
 
         Examples
         --------
@@ -795,12 +801,16 @@ class IPCWorld(SurrogateWorld):  # pylint: disable=too-many-instance-attributes
         def update():
             geo_b_live = ipc_object_b.surrogate_mesh.get_geometry()
             tf = np.array(geo_b_live.transforms().view())[0]
-            live_b = np.array(geo_b_live.positions().view()).reshape(-1, 3)
+            if b_local_points is None:
+                live_b = np.array(geo_b_live.positions().view()).reshape(-1, 3)
+                live_b = live_b[[b for _, b in idx_pairs]]
+            else:  # follow these points of B, not its vertices
+                live_b = np.reshape(b_local_points, (-1, 3))
             live_b = live_b @ tf[:3, :3].T + tf[:3, 3]
             aim_pos = geo_a.vertices().find("aim_position")
             is_const = geo_a.vertices().find("is_constrained")
-            for a, b in idx_pairs:
-                view(aim_pos)[a] = live_b[b].reshape(3, 1)
+            for (a, _), target in zip(idx_pairs, live_b):
+                view(aim_pos)[a] = target.reshape(3, 1)
                 view(is_const)[a] = 1
 
         self._dynamic_ipc_updates.append(update)
