@@ -568,6 +568,45 @@ class TestIPCWorldReleasableConstraints:
         IPCWorld._instance = None
 
     @patch.object(IPCWorld, "_IPCWorld__init_objects")
+    def test_ipc_ipc_b_local_points_follow_b_transform(self, _):
+        """With ``b_local_points``, A's vertices follow those points of B."""
+
+        IPCWorld._instance = None
+        world = IPCWorld([])
+        obj_a, geo_a = _ipc_obj(0)
+        obj_b, _ = _ipc_obj(1)
+
+        tf = np.eye(4)
+        tf[:3, :3] = [[0.0, -1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]]  # 90 deg, z
+        tf[:3, 3] = [1.0, 2.0, 3.0]
+        geo_b_live = MagicMock()
+        geo_b_live.transforms.return_value.view.return_value = tf.reshape(1, 4, 4)
+        geo_b_live.positions.return_value.view.return_value = np.zeros((6,))
+        obj_b.surrogate_mesh.get_geometry.return_value = geo_b_live
+
+        aim_pos, is_const = np.zeros((2, 3, 1)), np.zeros(2)
+        geo_a.vertices.return_value.find.side_effect = {
+            "aim_position": aim_pos,
+            "is_constrained": is_const,
+        }.get
+
+        with patch(f"{_IPCWORLD}.view", side_effect=lambda x: x), patch(
+            f"{_IPCWORLD}.omni"
+        ):
+            world.register_constraint(
+                ConstraintType.IPC_IPC,
+                ipc_object_a=obj_a,
+                ipc_object_b=obj_b,
+                vertex_pairs=[[1, 0]],
+                b_local_points=np.array([[0.5, 0.0, 0.0]]),
+            )
+            world._dynamic_ipc_updates[0]()
+
+        np.testing.assert_allclose(aim_pos[1].ravel(), (1.0, 2.5, 3.0))
+        assert is_const.tolist() == [0.0, 1.0]
+        IPCWorld._instance = None
+
+    @patch.object(IPCWorld, "_IPCWorld__init_objects")
     def test_ipc_fixedjoint_register_and_release(self, _):
         """``IPC_FIXEDJOINT`` pins an affine body and releases via the handle."""
 
